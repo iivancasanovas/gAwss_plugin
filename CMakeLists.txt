@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(MiPrimerPlugin VERSION 0.1.0)
+project(MiPrimerPlugin VERSION 0.2.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -18,9 +18,9 @@ FetchContent_MakeAvailable(JUCE)
 juce_add_plugin(MiPrimerPlugin
     COMPANY_NAME "MiEstudio"
     PLUGIN_MANUFACTURER_CODE Mies
-    PLUGIN_CODE Mpp1
+    PLUGIN_CODE Tvc1
     FORMATS VST3
-    PRODUCT_NAME "Mi Primer Plugin"
+    PRODUCT_NAME "Trap Vocal Chain"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
@@ -28,7 +28,9 @@ juce_add_plugin(MiPrimerPlugin
 
 target_sources(MiPrimerPlugin PRIVATE
     Source/PluginProcessor.cpp
-    Source/PluginProcessor.h)
+    Source/PluginProcessor.h
+    Source/Dsp/AutoTune.h
+    Source/Dsp/VocalFx.h)
 
 target_compile_definitions(MiPrimerPlugin PUBLIC
     JUCE_WEB_BROWSER=0
@@ -38,6 +40,7 @@ target_compile_definitions(MiPrimerPlugin PUBLIC
 target_link_libraries(MiPrimerPlugin
     PRIVATE
         juce::juce_audio_utils
+        juce::juce_dsp
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags

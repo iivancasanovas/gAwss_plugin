@@ -1,12 +1,16 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_dsp/juce_dsp.h>
 
-class MiPrimerPluginProcessor : public juce::AudioProcessor
+#include "Dsp/AutoTune.h"
+#include "Dsp/VocalFx.h"
+
+class TrapVocalProcessor : public juce::AudioProcessor
 {
 public:
-    MiPrimerPluginProcessor();
-    ~MiPrimerPluginProcessor() override = default;
+    TrapVocalProcessor();
+    ~TrapVocalProcessor() override = default;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
@@ -20,7 +24,7 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    double getTailLengthSeconds() const override { return 3.0; }
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
@@ -31,14 +35,29 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
-    // Aqui viven los controles (parametros) del plugin
     juce::AudioProcessorValueTreeState apvts;
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+    float param (const char* id) const { return apvts.getRawParameterValue (id)->load(); }
+    void updateParameters();
 
-    std::atomic<float>* gainParam = nullptr;
-    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothGain;
+    // --- las 10 etapas de la cadena ---
+    AutoTune autoTune;                                   // 1
+    Biquad hpfA, hpfB, mudCut;                           // 2
+    juce::dsp::Compressor<float> compressor;             // 3
+    float makeupGain = 1.0f;
+    DeEsser deEsser;                                     // 4
+    Saturator saturator;                                 // 5
+    Biquad presence, air;                                // 6
+    Biquad reverbHp, reverbLp;                           // 7
+    juce::Reverb reverb;
+    PingPongDelay delay;                                 // 8
+    Doubler doubler;                                     // 9
+    // 10: el Stereo Imager se calcula directamente en processBlock
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MiPrimerPluginProcessor)
+    using Smoothed = juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear>;
+    Smoothed reverbSend, delaySend, doublerAmount, stereoWidth, outputGain;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TrapVocalProcessor)
 };
